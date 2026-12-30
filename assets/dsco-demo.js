@@ -12,9 +12,10 @@
   const IMG = {
     grunt: load("assets/sprites/grunt_idle_parallel.png"),
     idle: load("assets/sprites/dsco_idle.png"),
-    pick: D("dsco_weapon_pickup"),
+    gruntFire: D("grunt_idle_fire_parallel"),
+    pick: D("dsco_pickup"), carry: D("dsco_carry"), kick: D("dsco_kick"), drop: D("dsco_drop"),
     chaff: D("chaff_run"),
-    boom: D("explosion_core"),
+    boom: D("explosion_medium"),
     m90: D("muzzle_m90"),
   };
 
@@ -22,17 +23,19 @@
   // centre FrontOffset = 1.6 u out along the aim, and the muzzle (along, perp)
   // is GameManager.DscoMuzzleOffset x 32. flashPivot is DscoView.MuzzleAnchor
   // in cell px, measured from the TOP (Unity's is from the bottom).
-  // cycN = frames in the held-gun strip (48 px cells).
+  // cycN = frames in the held-gun strip (48 px cells); shotN = the shotgun's
+  // last cells, which are one shot, played before the rack. pivot is DscoView's,
+  // from the top.
   const HOLD = 51.2;
   const BEAM_FROM = 24; // the drone's hand, just clear of the body
   const WEAPONS = [
-    { name: "SCRAP SMG", floor: D("scrap_smg"), cyc: D("scrap_smg_cycle"), cycN: 5, cycSec: 0.08,
+    { name: "SCRAP SMG", floor: D("scrap_smg"), cyc: D("scrap_smg_cycle"), cycN: 5, cycSec: 0.08, pivot: [24.5, 22],
       flash: D("muzzle_scrap_smg"), flashPivot: [16.5, 24.5], muzzle: [73.2, 7.5],
       ammo: 28, rate: 0.085, kind: "bullet" },
-    { name: "AUTO-SHOTGUN", floor: D("auto_shotgun"), cyc: D("auto_shotgun_cycle"), cycN: 7, cycSec: 0.45,
+    { name: "AUTO-SHOTGUN", floor: D("auto_shotgun"), cyc: D("auto_shotgun_cycle"), cycN: 7, cycSec: 0.45, shotN: 4, pivot: [26.5, 21],
       flash: D("muzzle_auto_shotgun"), flashPivot: [2.5, 22], muzzle: [73.2, 7.5],
       ammo: 6, rate: 0.55, kind: "spread" },
-    { name: "XC-7 PLASMA LANCE", floor: D("railgun"), cyc: D("railgun_cycle"), cycN: 9, cycSec: 0,
+    { name: "XC-7 PLASMA LANCE", floor: D("railgun"), cyc: D("railgun_cycle"), cycN: 9, cycSec: 0, pivot: [24, 22],
       flash: null, muzzle: [71.7, 1.5], ammo: 3, rate: 0.35, charge: 0.75, kind: "lance" },
   ];
 
@@ -56,7 +59,9 @@
   const steps = [...document.querySelectorAll("[data-dsco-step]")];
 
   // Grunt stands on the floor; his rifle tip measured off the idle strip's frame 0.
-  const GRUNT = { x: 40, y: FLOOR - 81, tipX: 40 + 75, tipY: FLOOR - 81 + 59 };
+  const GRUNT = { x: 40, y: FLOOR - 84, tipX: 40 + 79, tipY: FLOOR - 84 + 53 };
+  // Chaff: cell size, frames, and where the body's middle is in the cell.
+  const CHAFF = { w: 72, h: 80, n: 8, mid: 30 };
   const FLOOR_GUN = { x: 240, y: FLOOR - 12 };
 
   let S;
@@ -75,16 +80,16 @@
 
   function aimFrom(p) {
     let best = null;
-    for (const c of S.chaffs) if (c.hp > 0 && c.x + 30 < W && (!best || c.x < best.x)) best = c;
+    for (const c of S.chaffs) if (c.hp > 0 && c.x + 16 < W && (!best || c.x < best.x)) best = c;
     // nothing in view yet: cover the floor ahead
-    const tx = best ? best.x + 44 : W * 0.85, ty = FLOOR - 28;
+    const tx = best ? best.x + CHAFF.mid : W * 0.85, ty = FLOOR - 28;
     return Math.atan2(ty - p.y, tx - p.x);
   }
 
-  function spawnChaff(x) { S.chaffs.push({ x: x ?? W - 20, hp: 8, hit: 0, f: Math.random() * 9 }); }
+  function spawnChaff(x) { S.chaffs.push({ x: x ?? W - 20, hp: 8, hit: 0, f: Math.random() * CHAFF.n }); }
 
   function hitTest(x, y) {
-    for (const c of S.chaffs) if (c.hp > 0 && x > c.x + 26 && x < c.x + 62 && y > FLOOR - 48 && y < FLOOR) return c;
+    for (const c of S.chaffs) if (c.hp > 0 && x > c.x + 12 && x < c.x + 48 && y > FLOOR - 48 && y < FLOOR) return c;
     return null;
   }
 
@@ -93,9 +98,9 @@
   function damage(c, n, shown) {
     c.hp -= n; c.hit = 0.08;
     const kill = c.hp <= 0;
-    S.pops.push({ x: c.x + 44 + (Math.random() - 0.5) * 16, y: FLOOR - 60, t: 0,
+    S.pops.push({ x: c.x + CHAFF.mid + (Math.random() - 0.5) * 16, y: FLOOR - 60, t: 0,
       v: Math.round(shown * (0.9 + Math.random() * 0.2)), big: kill || shown >= 100 });
-    if (kill) { S.booms.push({ x: c.x + 44, y: FLOOR - 26, t: 0 }); S.shake = 0.14; }
+    if (kill) { S.booms.push({ x: c.x + CHAFF.mid, y: FLOOR - 26, t: 0, v: Math.random() < 0.5 ? 0 : 1 }); S.shake = 0.14; }
   }
 
   function fireDsco(muzzle, a) {
@@ -173,7 +178,7 @@
       const step = Math.min(SLUG.speed * dt, SLUG.range - g.flown);
       for (const c of S.chaffs) {
         if (c.hp <= 0 || g.hit.has(c)) continue;
-        const px = c.x + 44 - g.x, py = FLOOR - 26 - g.y;
+        const px = c.x + CHAFF.mid - g.x, py = FLOOR - 26 - g.y;
         const along = px * g.dx + py * g.dy, off = Math.abs(px * g.dy - py * g.dx);
         if (along >= 0 && along <= step && off < 22) { g.hit.add(c); damage(c, 99, 180); }
       }
@@ -184,7 +189,7 @@
     for (const g of S.glows) g.t += dt;
     S.glows = S.glows.filter((g) => g.t < g.dur);
     for (const b of S.booms) b.t += dt;
-    S.booms = S.booms.filter((b) => b.t < 0.4);
+    S.booms = S.booms.filter((b) => b.t < 11 / 24);
     for (const q of S.pops) { q.t += dt; q.y -= 26 * dt; }
     S.pops = S.pops.filter((q) => q.t < 0.65);
     S.shake = Math.max(0, S.shake - dt);
@@ -203,14 +208,18 @@
     ctx.fillStyle = "rgba(0,229,204,.45)"; ctx.fillRect(0, FLOOR, W, 1);
   }
 
+  // The drone's reaching sheets are 16 cells to a row, one run of cells per aim:
+  // nine aims from straight up to straight down (DscoAnimator).
+  const aimIndex = (a) => Math.max(0, Math.min(8, Math.round(4 + a / (Math.PI / 8))));
   function drawDsco() {
     const p = dscoCenter(), x = Math.round(p.x - 42), y = Math.round(p.y - 42);
-    let f = null;
-    if (S.phase === "beam") f = Math.min(6, Math.floor((S.t / 0.5) * 7));
-    else if (S.phase === "fire") f = 6;
-    else if (S.phase === "drop" && S.t < 0.3) f = 6 + Math.min(2, Math.floor((S.t / 0.3) * 3));
-    if (f === null) frame(IMG.idle, Math.floor(S.time * 10) % 9, 84, x, y);
-    else frame(IMG.pick, f, 84, x, y);
+    const at = (im, i) => { if (im.complete && im.naturalWidth) ctx.drawImage(im, (i % 16) * 84, Math.floor(i / 16) * 84, 84, 84, x, y, 84, 84); };
+    if (S.phase === "beam") at(IMG.pick, aimIndex(Math.atan2(S.gun.y - p.y, S.gun.x - p.x)) * 8 + Math.min(7, Math.floor((S.t / 0.5) * 8)));
+    else if (S.phase === "fire") {
+      const i = aimIndex(S.gun.a);
+      if (S.cycleT < 0.11) at(IMG.kick, i * 2 + (S.cycleT < 0.05 ? 0 : 1)); else at(IMG.carry, i * 8 + Math.floor(S.time * 9) % 8);
+    } else if (S.phase === "drop" && S.t < 15 / 13) at(IMG.drop, Math.floor(S.t * 13));
+    else at(IMG.idle, Math.floor(S.time * 10) % 16);
   }
 
   function drawGun() {
@@ -219,8 +228,9 @@
     if (S.phase === "fire" || S.phase === "drop") {
       let f = 0;
       if (w.kind === "lance") f = S.cycleT < 0.25 ? 8 : Math.min(7, Math.floor((S.charge / w.charge) * 8));
+      else if (w.shotN && S.cycleT < w.shotN * 0.04) f = w.cycN + Math.floor(S.cycleT / 0.04);
       else if (S.cycleT < w.cycSec) f = Math.floor((S.cycleT / w.cycSec) * w.cycN);
-      frame(w.cyc, f, 48, -24, -24);
+      frame(w.cyc, f, 48, -w.pivot[0], -w.pivot[1]);
     } else if (w.floor.complete) {
       ctx.drawImage(w.floor, -Math.round(w.floor.naturalWidth / 2), -Math.round(w.floor.naturalHeight / 2));
     }
@@ -257,13 +267,11 @@
 
   function drawChaffs() {
     for (const c of S.chaffs) {
-      // chaff_run.png's cycle is authored backwards (the planted foot slides
-      // forward across frames 0-3 and 5-8), so it plays in reverse here.
-      const fi = 8 - (Math.floor(c.f) % 9);
-      frame(IMG.chaff, fi, 92, Math.round(c.x), FLOOR - 69);
+      const fi = Math.floor(c.f) % CHAFF.n;
+      frame(IMG.chaff, fi, CHAFF.w, Math.round(c.x), FLOOR - CHAFF.h);
       if (c.hit > 0) {
         ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.6;
-        frame(IMG.chaff, fi, 92, Math.round(c.x), FLOOR - 69); ctx.restore();
+        frame(IMG.chaff, fi, CHAFF.w, Math.round(c.x), FLOOR - CHAFF.h); ctx.restore();
       }
     }
   }
@@ -277,8 +285,7 @@
     drawSlugs();
     for (const b of S.booms) {
       if (!IMG.boom.complete) continue;
-      const k = b.t / 0.4, s = 40 + 40 * k;
-      ctx.globalAlpha = 1 - k; ctx.drawImage(IMG.boom, b.x - s / 2, b.y - s / 2, s, s); ctx.globalAlpha = 1;
+      ctx.drawImage(IMG.boom, Math.min(10, Math.floor(b.t * 24)) * 80, b.v * 80, 80, 80, Math.round(b.x - 40), Math.round(b.y - 40), 80, 80);
     }
   }
 
@@ -349,7 +356,7 @@
     // kill punch: a couple of frames of whole-pixel jitter
     if (S.shake > 0) ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 4));
     drawBg(); drawFloorGlow();
-    frame(IMG.grunt, Math.floor(S.time * 9) % 9, 108, GRUNT.x, GRUNT.y);
+    frame(S.gruntFlashT < 0.08 ? IMG.gruntFire : IMG.grunt, Math.floor(S.time * 9) % 9, 108, GRUNT.x, GRUNT.y);
     if (S.gruntFlashT < 0.08) frame(IMG.m90, Math.floor((S.gruntFlashT / 0.08) * 4), 48, GRUNT.tipX - 18, GRUNT.tipY - 24);
     drawChaffs(); drawBeam(); drawDsco(); drawGun(); drawShots(); drawPops();
     ctx.restore();

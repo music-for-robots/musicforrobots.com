@@ -163,7 +163,7 @@ h1 span { display: block; color: var(--accent); }
 }
 .squad { position: relative; }
 .runner .sprite { position: absolute; bottom: 0; }
-.runner .dsco { left: -150px; bottom: 70px; animation: strip var(--t) steps(var(--n)) infinite, bob 1.6s ease-in-out infinite; }
+.runner .dsco { left: -120px; bottom: 58px; animation: strip var(--t) steps(var(--n)) infinite, bob 1.6s ease-in-out infinite; }
 @keyframes cross { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 60px)); } }
 @keyframes bob { 50% { transform: translateY(-8px); } }
 
@@ -204,7 +204,7 @@ p { margin: 0 0 16px; }
 .terminal .cursor { display: inline-block; width: .6em; height: 1.05em; background: var(--accent); vertical-align: text-bottom; animation: blink 1.1s steps(1) infinite; }
 
 /* operatives */
-.ops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 40px; }
+.ops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; margin-top: 40px; }
 .op {
   position: relative; border: 1px solid var(--accent-dim); background: var(--panel);
   display: flex; flex-direction: column;
@@ -271,15 +271,14 @@ p { margin: 0 0 16px; }
 .tiers span { font-size: 13px; padding: 2px 8px; border: 1px solid var(--accent-dim); color: var(--muted); }
 .tiers span:last-child { border-color: var(--alert); color: var(--alert); }
 
-/* bosses: each card's media is a still for now; swap the <img> for a
-   <video autoplay muted loop playsinline poster="..."> once the clips are cut */
+/* bosses: each card is a small stage drawn by assets/boss-stage.js from the game's own sheets */
 .bosses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 40px; }
 .boss { border: 1px solid var(--accent-dim); background: var(--panel); display: flex; flex-direction: column; transition: border-color .15s; }
 .boss:hover { border-color: var(--alert); }
 .boss-head { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; color: var(--dim); border-bottom: 1px solid var(--accent-faint); }
 .boss-head .threat { color: var(--alert); }
 .boss-media { margin: 0; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--accent-faint); background: var(--bg); }
-.boss-media img, .boss-media video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.boss-media canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .boss-body { padding: 18px 18px 22px; }
 .boss h3 { font-family: var(--display); font-weight: 800; font-size: 24px; margin: 0 0 2px; color: var(--title); }
 .boss .role { font-size: 14px; color: var(--alert); margin: 0 0 12px; }
@@ -287,21 +286,21 @@ p { margin: 0 0 16px; }
 .boss p:last-child { margin-bottom: 0; }
 
 /* zones strip */
-.zones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 40px; }
+.zones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 40px; }
 .zones figure { margin: 0; position: relative; border: 1px solid var(--accent-faint); aspect-ratio: 16 / 9; overflow: hidden; }
-.zones img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zones img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 .zones figcaption { position: absolute; left: 8px; top: 6px; font-size: 13px; color: var(--title); background: rgb(6 12 20 / .75); padding: 1px 6px; }
 .zones figure.redacted img { filter: saturate(.4) brightness(.55); }
 .zones figure.redacted::after {
   content: "CLEARANCE REQUIRED"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  font-size: 13px; color: var(--alert); background: rgb(6 12 20 / .85); border: 1px solid var(--alert); padding: 2px 8px; white-space: nowrap;
+  font-size: 12px; color: var(--alert); background: rgb(6 12 20 / .85); border: 1px solid var(--alert); padding: 2px 8px; white-space: nowrap;
 }
 
 /* demo / wishlist: zone 1 backdrop with the squad running along the road */
 .cta-sec { text-align: center; position: relative; overflow: hidden; isolation: isolate; padding-bottom: 240px; }
 .cta-sec::before {
   content: ""; position: absolute; inset: 0; z-index: -2;
-  background: url("assets/sprites/zone1.png") center bottom / cover no-repeat; image-rendering: pixelated;
+  background: url("assets/sprites/zone1_wide.png") center bottom / cover no-repeat; image-rendering: pixelated;
 }
 .cta-sec::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
@@ -376,7 +375,7 @@ footer a:hover { color: var(--accent); }
   .ops { grid-template-columns: repeat(2, 1fr); }
   .contract, .dsco-grid { grid-template-columns: minmax(0, 1fr); }
   .dsco-foot { grid-template-columns: minmax(0, 1fr); }
-  .zones { grid-template-columns: repeat(2, 1fr); }
+  .zones { grid-template-columns: repeat(2, 1fr); } .zones figure:first-child { grid-column: 1 / -1; }
   .bosses { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
@@ -397,6 +396,10 @@ footer a:hover { color: var(--accent); }
   .runner { transform: translateX(8vw); }
 }
 </style>
+<link rel="prefetch" as="image" href="assets/sprites/grunt_run_parallel.png">
+<link rel="prefetch" as="image" href="assets/sprites/tank_run.png">
+<link rel="prefetch" as="image" href="assets/sprites/doc_run_parallel.png">
+<link rel="prefetch" as="image" href="assets/sprites/wraith_run_parallel.png">
 </head>
 <body>
 
@@ -465,7 +468,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
         <div class="op-stage">
           <img class="portrait" src="assets/sprites/Grunt.png" alt="Grunt portrait" width="64" height="64">
           <span class="portrait-x" aria-hidden="true" style="--x:url(assets/sprites/Grunt_yawn.png);--pn:17;--pn1:16"></span>
-          <div class="sprite" role="img" aria-label="Grunt idle" style="--w:108;--h:81;--n:9;--s:2;--t:1s;--img:url(assets/sprites/grunt_idle_parallel.png);--rimg:url(assets/sprites/grunt_run_parallel.png);--rw:108;--rh:82;--rn:9"></div>
+          <div class="sprite" role="img" aria-label="Grunt idle" style="--w:108;--h:84;--n:9;--s:2;--t:1.1s;--img:url(assets/sprites/grunt_idle_parallel.png);--rimg:url(assets/sprites/grunt_run_parallel.png);--rw:108;--rh:84;--rn:12"></div>
         </div>
         <div class="op-body">
           <h3>GRUNT</h3>
@@ -479,7 +482,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
         <div class="op-stage">
           <img class="portrait" src="assets/sprites/Tank.png" alt="Oduya portrait" width="64" height="64">
           <span class="portrait-x" aria-hidden="true" style="--x:url(assets/sprites/Tank_laugh.png);--pn:17;--pn1:16"></span>
-          <div class="sprite" role="img" aria-label="Tank idle" style="--w:124;--h:93;--n:9;--s:2;--t:1s;--img:url(assets/sprites/tank_idle.png);--rimg:url(assets/sprites/tank_run.png);--rw:124;--rh:94;--rn:9"></div>
+          <div class="sprite" role="img" aria-label="Tank idle" style="--w:128;--h:88;--n:10;--s:2;--t:1s;--img:url(assets/sprites/tank_idle.png);--rimg:url(assets/sprites/tank_run.png);--rw:128;--rh:88;--rn:10"></div>
         </div>
         <div class="op-body">
           <h3>TANK</h3>
@@ -493,7 +496,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
         <div class="op-stage">
           <img class="portrait" src="assets/sprites/Doc.png" alt="Vasquez portrait" width="64" height="64">
           <span class="portrait-x" aria-hidden="true" style="--x:url(assets/sprites/Doc_reading.png);--pn:16;--pn1:15"></span>
-          <div class="sprite" role="img" aria-label="Doc idle" style="--w:120;--h:90;--n:9;--s:2;--t:1s;--img:url(assets/sprites/doc_idle_parallel.png);--rimg:url(assets/sprites/doc_run_parallel.png);--rw:120;--rh:90;--rn:9"></div>
+          <div class="sprite" role="img" aria-label="Doc idle" style="--w:108;--h:83;--n:9;--s:2;--t:1s;--img:url(assets/sprites/doc_idle_parallel.png);--rimg:url(assets/sprites/doc_run_parallel.png);--rw:108;--rh:83;--rn:9"></div>
         </div>
         <div class="op-body">
           <h3>DOC</h3>
@@ -506,7 +509,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
         <div class="op-head"><span>OP-04</span><span>[REDACTED]</span></div>
         <div class="op-stage">
           <img class="portrait" src="assets/sprites/Wraith.png" alt="Wraith portrait" width="64" height="64">
-          <div class="sprite" role="img" aria-label="Wraith idle" style="--w:85;--h:71;--n:7;--s:2.4;--t:.9s;--img:url(assets/sprites/wraith_idle_parallel.png);--rimg:url(assets/sprites/wraith_run_parallel.png);--rw:85;--rh:71;--rn:9"></div>
+          <div class="sprite" role="img" aria-label="Wraith idle" style="--w:112;--h:83;--n:7;--s:2;--t:.9s;--img:url(assets/sprites/wraith_idle_parallel.png);--rimg:url(assets/sprites/wraith_run_parallel.png);--rw:112;--rh:80;--rn:9"></div>
         </div>
         <div class="op-body">
           <h3>WRAITH</h3>
@@ -561,7 +564,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
       <div class="feat">
         <div class="num">5</div>
         <h3>Bosses that fill the screen</h3>
-        <p>The Foremen are four industrial emplacements working a shared metronome, and the rhythm tightens every time one of them goes down. The others are worse.</p>
+        <p>The Foremen are four men on a conveyor belt with one song between them, and the arrangement gets tighter every time one of them goes down. The others are worse.</p>
       </div>
       <div class="feat">
         <div class="num">2–4</div>
@@ -571,18 +574,19 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
       <div class="feat">
         <div class="num">4</div>
         <h3>Operation tiers</h3>
-        <p>Each one unlocked by finishing the one before it. At the top tier, anything that survives long enough gets angry. That includes the bosses.</p>
+        <p>Each one unlocked by finishing the one before it, and each one adds a rule. At the top tier, anything that survives long enough gets angry. That includes the bosses.</p>
         <div class="tiers"><span>EASY</span><span>NORMAL</span><span>HARD</span><span>INVADERS MUST DIE</span></div>
       </div>
     </div>
 
     <div class="zones">
-      <figure><img src="assets/sprites/zone1.png" alt="Zone 1: a city skyline at sunset, a construction crane over the towers" loading="lazy"><figcaption>ZONE 01</figcaption></figure>
-      <figure><img src="assets/sprites/zone2.png" alt="Zone 2: an overgrown cavern lit by glowing growths" loading="lazy"><figcaption>ZONE 02</figcaption></figure>
-      <figure class="redacted"><img src="assets/sprites/zone3.png" alt="Zone 3: industrial ruins under a red sky, a smokestack still burning" loading="lazy"><figcaption>ZONE 03</figcaption></figure>
-      <figure class="redacted"><img src="assets/sprites/zone4.png" alt="Zone 4: a giant alien crystal lodged in a frozen city waterfront" loading="lazy"><figcaption>ZONE 04</figcaption></figure>
+      <figure><img src="assets/sprites/zone1.png" alt="Zone 1: a city skyline at sunset with a ferris wheel" loading="lazy"><figcaption>ZONE 01</figcaption></figure>
+      <figure><img src="assets/sprites/zone2.png" alt="Zone 2: a flooded cavern, a yellow submarine moored under glowing growths" loading="lazy"><figcaption>ZONE 02</figcaption></figure>
+      <figure class="redacted"><img src="assets/sprites/zone3.png" alt="Zone 3: a rusted freighter beached among sand dunes" loading="lazy"><figcaption>ZONE 03</figcaption></figure>
+      <figure class="redacted"><img src="assets/sprites/zone4.png" alt="Zone 4: a ruined steelworks pouring molten metal under a red sky" loading="lazy"><figcaption>ZONE 04</figcaption></figure>
+      <figure class="redacted"><img src="assets/sprites/zone5.png" alt="Zone 5: a cathedral in a frozen city, a rift open in the sky" loading="lazy"><figcaption>ZONE 05</figcaption></figure>
     </div>
-    <p class="muted" style="margin-top:16px;font-size:15px">Also: full controller support with rebinding, an uncapped framerate, and a WARDEN terminal that answers when you type at it.</p>
+    <p class="muted" style="margin-top:16px;font-size:15px">Also: field weapons with factory modifications, vehicles you are allowed to drive, full controller support with rebinding, an uncapped framerate, and a WARDEN terminal that answers when you type at it.</p>
   </div>
 </section>
 
@@ -595,23 +599,24 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
     <div class="bosses">
       <article class="boss">
         <div class="boss-head"><span>ZONE 01</span><span class="threat">HOSTILE</span></div>
-        <figure class="boss-media"><img src="assets/bosses/foremen.jpg" alt="The Foremen: four turrets on a turning ring, one attacking from the top" width="1120" height="630" loading="lazy"></figure>
+        <figure class="boss-media"><canvas id="foremen-stage" width="400" height="225" role="img" aria-label="The Foremen: men in red shirts and black ties at podiums on a conveyor belt, the one in the middle lit and attacking"></canvas></figure>
         <div class="boss-body">
           <h3>THE FOREMEN</h3>
-          <p class="role">Four emplacements. One shift.</p>
-          <p>A ring of four gun emplacements, turning on a shared metronome. Only the one at the top is allowed to shoot. The rest wait their turn.</p>
-          <p>Every time one goes down, the others pick up the tempo. The music keeps time with them.</p>
+          <p class="role">Four men. One conveyor belt.</p>
+          <p>Each has a podium, a tie and one piece of heavy equipment. The belt brings them to the middle one at a time. Whoever is there performs. The rest fold their arms and wait.</p>
+          <p>Every attack lands on the beat. When one goes down, he stays on the belt, and the others play around him.</p>
         </div>
       </article>
 
       <article class="boss">
         <div class="boss-head"><span>ZONE 02</span><span class="threat">HOSTILE</span></div>
-        <figure class="boss-media"><img src="assets/bosses/bloom.jpg" alt="The Bloom: a giant flower pod in an overgrown cavern, surrounded by its brood" width="1120" height="630" loading="lazy"></figure>
+        <figure class="boss-media"><canvas id="bloom-stage" width="400" height="225" role="img" aria-label="The Bloom: a giant green pod in a cavern opens into an orange flower, and a green figure with a mane of orange hair rises out of it"></canvas></figure>
         <div class="boss-body">
           <h3>THE BLOOM</h3>
           <p class="role">Sealed. Nesting. Flammable.</p>
           <p>She stays shut in her pod while her nests throw out a steady supply of offspring. Clear the nests and she comes out to fly, briefly. That is your window.</p>
-          <p>She also does not like fire. Enough of it and she comes out on your schedule instead of hers.</p>
+          <p>Then she starts planting. Sprouts left alone become walls. Walls burn, and the fire runs all the way back to her pod.</p>
+          <p>Near the end she stops hiding. Mind the hair.</p>
         </div>
       </article>
     </div>
@@ -864,8 +869,8 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
   </div>
   <div class="parade" aria-hidden="true">
     <div class="runner"><div class="squad">
-      <div class="sprite dsco" style="--w:84;--h:84;--n:9;--s:1.4;--t:.9s;--img:url(assets/sprites/dsco_idle.png)"></div>
-      <div class="sprite" style="--w:108;--h:82;--n:9;--s:2;--t:.72s;--img:url(assets/sprites/grunt_run_parallel.png)"></div>
+      <div class="sprite dsco" style="--w:84;--h:84;--n:16;--s:2;--t:1.6s;--img:url(assets/sprites/dsco_idle.png)"></div>
+      <div class="sprite" style="--w:108;--h:84;--n:12;--s:2;--t:.75s;--img:url(assets/sprites/grunt_run_parallel.png)"></div>
     </div></div>
   </div>
 
@@ -884,6 +889,7 @@ CONTINGENCY PLAN ..... <span class="muted">NONE ON FILE</span>
 
 <script src="assets/demo-state.js" defer></script>
 <script src="assets/dsco-demo.js" defer></script>
+<script src="assets/boss-stage.js" defer></script>
 <script src="assets/juice.js" defer></script>
 <script>
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
